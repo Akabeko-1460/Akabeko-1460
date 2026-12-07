@@ -28,21 +28,25 @@
 <p>
 <a href="https://github.com/Akabeko-1460?tab=repositories#gh-dark-mode-only"><picture>
   <source media="(max-width: 600px)" srcset="assets/stack/stack-dark-mobile.svg">
-  <img src="assets/stack/stack-dark.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java. Web: React, Next.js, Django, Tailwind CSS. Platform: GitHub, Vercel, Firebase. 3D and audio: Three.js, Unity, Web Audio. Machine learning: PyTorch.">
+  <img src="assets/stack/stack-dark.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java, Kotlin. Web and mobile: React, Next.js, Django, Tailwind CSS, Flutter. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity. Machine learning: PyTorch, TensorFlow.">
 </picture></a>
 <a href="https://github.com/Akabeko-1460?tab=repositories#gh-light-mode-only"><picture>
   <source media="(max-width: 600px)" srcset="assets/stack/stack-light-mobile.svg">
-  <img src="assets/stack/stack-light.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java. Web: React, Next.js, Django, Tailwind CSS. Platform: GitHub, Vercel, Firebase. 3D and audio: Three.js, Unity, Web Audio. Machine learning: PyTorch.">
+  <img src="assets/stack/stack-light.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java, Kotlin. Web and mobile: React, Next.js, Django, Tailwind CSS, Flutter. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity. Machine learning: PyTorch, TensorFlow.">
 </picture></a>
 </p>
 
 <p>
 <a href="https://github.com/Akabeko-1460#gh-dark-mode-only"><picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/generated/activity-dark-mobile.svg#still">
   <source media="(max-width: 600px)" srcset="assets/generated/activity-dark-mobile.svg">
-  <img src="assets/generated/activity-dark.svg" width="100%" alt="Activity in the last 12 months, drawn as a ridgeline terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/generated/activity-dark.svg#still">
+  <img src="assets/generated/activity-dark.svg" width="100%" alt="Activity in the last 12 months, drawn as a mesh terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
 </picture></a>
 <a href="https://github.com/Akabeko-1460#gh-light-mode-only"><picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/generated/activity-light-mobile.svg#still">
   <source media="(max-width: 600px)" srcset="assets/generated/activity-light-mobile.svg">
-  <img src="assets/generated/activity-light.svg" width="100%" alt="Activity in the last 12 months, drawn as a ridgeline terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/generated/activity-light.svg#still">
+  <img src="assets/generated/activity-light.svg" width="100%" alt="Activity in the last 12 months, drawn as a mesh terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
 </picture></a>
 </p>

@@ -52,6 +52,13 @@ class RenderTest(unittest.TestCase):
                     validate_svg(first)
                     self.assertIn(f"{FIXTURE['total']:,}".replace(",", ""), first.replace(",", ""))
 
+    def test_still_variant_is_reachable_by_fragment(self):
+        """README asks for activity-*.svg#still under reduced motion; the SVG must honour it."""
+        svg = render(FIXTURE, "dark", "2026-12-07", False)
+        self.assertIn('id="still"', svg)
+        self.assertIn("svg:target .cell", svg)
+        self.assertIn("prefers-reduced-motion", svg)
+
     def test_validator_rejects_unsafe_svg(self):
         base = '<svg xmlns="http://www.w3.org/2000/svg"><title>t</title>{}</svg>'
         for name, body in {"script": "<script>alert(1)</script>", "handler": '<rect onload="x()"/>',
