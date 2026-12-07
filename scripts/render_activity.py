@@ -7,7 +7,9 @@ Data mapping (recorded in design/concept.md):
                         The square root keeps quiet days visible next to a 90-contribution day.
   each day           -> one pulse: a narrow bell curve (sigma = 0.32 week) centred on its own week.
                         Pulses are combined with max(), never summed, so no peak is taller than its day.
-  intensity          -> colour from graphite to crimson to signal red along each ridge (same sqrt scale)
+  intensity          -> colour of the surface and ridge line, dim crimson to white-hot (same sqrt scale)
+Motion (one 14 s loop, CSS only): rows rise from the floor, a beam sweeps the year and each active day lights
+up with a ripple as it passes, then the rows settle. prefers-reduced-motion shows the still terrain.
   total, active days, peak, period -> numeric labels (exact values, no smoothing)
 No value is invented: an empty day is a flat line, and the labels state the source and period.
 
@@ -27,9 +29,16 @@ from validate import validate_activity
 
 THEMES = {
     "dark": {"bg": "#0A0A0C", "panel": "#0A0A0C", "ink": "#EDECE8", "muted": "#8E8D8A", "faint": "#2A2A31",
-             "low": "#3A3A42", "mid": "#C81A2C", "high": "#FF5367", "fill": "#0A0A0C", "guide": "#24242B"},
+             "mid": "#E8203A", "high": "#FF5367", "fill": "#0A0A0C", "guide": "#24242B",
+             # surface colour by intensity (0 = no activity, 1 = the busiest day): crimson to white-hot
+             "ramp": [(0.0, "#2A1519"), (0.3, "#9E0E26"), (0.6, "#E8203A"), (0.85, "#FF5367"), (1.0, "#FFC9D0")],
+             "line": [(0.0, "#4A2A31"), (0.3, "#D81C34"), (0.6, "#FF4A60"), (1.0, "#FFE3E7")],
+             "surface_opacity": 0.92, "glow": 0.85, "floor": 0.16},
     "light": {"bg": "#FFFFFF", "panel": "#FFFFFF", "ink": "#0A0A0C", "muted": "#6B6A67", "faint": "#DCDCDF",
-              "low": "#B9B9BE", "mid": "#C81A2C", "high": "#8E1220", "fill": "#FFFFFF", "guide": "#E8E8EB"},
+              "mid": "#E01E36", "high": "#C81A2C", "fill": "#FFFFFF", "guide": "#ECECEF",
+              "ramp": [(0.0, "#F1E7E9"), (0.3, "#F58A98"), (0.6, "#F0283F"), (0.85, "#D2162E"), (1.0, "#9E0C22")],
+              "line": [(0.0, "#D9CDD0"), (0.3, "#F04A5E"), (0.6, "#E01E36"), (1.0, "#8E0A20")],
+              "surface_opacity": 0.9, "glow": 0.35, "floor": 0.08},
 }
 SIGMA_WEEKS = 0.32
 SAMPLES_PER_WEEK = 8
@@ -75,8 +84,12 @@ def mix(a: str, b: str, t: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
 
 
-def ramp(theme: dict, t: float) -> str:
-    return mix(theme["low"], theme["mid"], t / 0.6) if t < 0.6 else mix(theme["mid"], theme["high"], (t - 0.6) / 0.4)
+def ramp(stops: list[tuple[float, str]], t: float) -> str:
+    """Colour at position t (0..1) of a multi-stop ramp."""
+    for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+        if t <= t1:
+            return mix(c0, c1, (t - t0) / (t1 - t0))
+    return stops[-1][1]
 
 
 BACK_SCALE = 0.5  # a row at the back is drawn at half the front row's size
@@ -102,8 +115,10 @@ def projector(x0, y0, width, depth, n_weeks):
 
 
 def terrain(grid, max_count, theme, *, x0, y0, width, depth, ridge_h, week_range, uid):
-    """SVG elements for one terrain block. Rows are drawn back (Sunday) to front (Saturday) so each
-    ridge's fill hides the rows behind it."""
+    """SVG elements for one terrain block, drawn back (Sunday) to front (Saturday).
+    Each row is a group that can rise from its own base line, holding: an occluder (hides rows behind),
+    a coloured surface whose colour follows the day's intensity and which fades into the floor,
+    and a glowing ridge line."""
     w_from, w_to = week_range
     weeks = grid[w_from:w_to]
     project = projector(x0, y0, width, depth, len(weeks))
@@ -112,27 +127,41 @@ def terrain(grid, max_count, theme, *, x0, y0, width, depth, ridge_h, week_range
         values = [week[row] for week in weeks]
         pts = [project(x, row, h)[:2] for x, h in ridge(values, max_count, ridge_h)]
         base_y = project(0, row)[1]
+        top_y = base_y - ridge_h * project(0, row)[2]
         line = "M" + " L".join(f"{px:.1f},{py:.1f}" for px, py in pts)
         area = line + f" L{pts[-1][0]:.1f},{base_y + 0.5:.1f} L{pts[0][0]:.1f},{base_y + 0.5:.1f} Z"
-        grad = f"g{uid}{row}"
-        stops = []
-        for i, v in enumerate(values):
-            t = math.sqrt((v or 0) / max_count)
-            stops.append(f'<stop offset="{(i + 0.5) / len(values):.4f}" stop-color="{ramp(theme, t)}"/>')
         x_left, x_right = project(-0.5, row)[0], project(len(values) - 0.5, row)[0]
-        defs.append(f'<linearGradient id="{grad}" gradientUnits="userSpaceOnUse" x1="{x_left:.1f}" x2="{x_right:.1f}" '
-                    f'y1="0" y2="0">{"".join(stops)}</linearGradient>')
-        parts.append(f'<path d="{area}" fill="{theme["fill"]}"/>')
-        # day ticks on the base line: the calendar stays readable where nothing happened
+        surface, stroke, fade = f"s{uid}{row}", f"l{uid}{row}", f"f{uid}{row}"
+        intensities = [math.sqrt((v or 0) / max_count) for v in values]
+        defs.append(f'<linearGradient id="{surface}" gradientUnits="userSpaceOnUse" x1="{x_left:.1f}" x2="{x_right:.1f}" y1="0" y2="0">'
+                    + "".join(f'<stop offset="{(i + 0.5) / len(values):.4f}" stop-color="{ramp(theme["ramp"], v)}"/>'
+                              for i, v in enumerate(intensities)) + "</linearGradient>")
+        defs.append(f'<linearGradient id="{stroke}" gradientUnits="userSpaceOnUse" x1="{x_left:.1f}" x2="{x_right:.1f}" y1="0" y2="0">'
+                    + "".join(f'<stop offset="{(i + 0.5) / len(values):.4f}" stop-color="{ramp(theme["line"], v)}"/>'
+                              for i, v in enumerate(intensities)) + "</linearGradient>")
+        # the surface is bright at the crest and fades into the floor: the ridge reads as a solid form
+        defs.append(f'<linearGradient id="{fade}g" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{top_y:.1f}" y2="{base_y:.1f}">'
+                    f'<stop offset="0" stop-color="#fff"/><stop offset="0.55" stop-color="#fff" stop-opacity="0.55"/>'
+                    f'<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+                    f'<mask id="{fade}" maskUnits="userSpaceOnUse" x="{x_left - 4:.1f}" y="{top_y - 4:.1f}" '
+                    f'width="{x_right - x_left + 8:.1f}" height="{base_y - top_y + 6:.1f}">'
+                    f'<rect x="{x_left - 4:.1f}" y="{top_y - 4:.1f}" width="{x_right - x_left + 8:.1f}" '
+                    f'height="{base_y - top_y + 6:.1f}" fill="url(#{fade}g)"/></mask>')
+        width_px = 1.0 + 0.7 * project(0, row)[2]
+        ticks = []
         for i, v in enumerate(values):
             if v is None:
                 continue
             px, py, scale = project(i, row)
-            parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{0.6 + 0.5 * scale:.2f}" fill="{theme["faint"]}"/>')
+            ticks.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{0.6 + 0.5 * scale:.2f}" fill="{theme["faint"]}"/>')
             if v:
                 peaks.append((px, project(i, row, math.sqrt(v / max_count) * ridge_h)[1], v))
-        width_px = 0.9 + 0.6 * project(0, row)[2]
-        parts.append(f'<path d="{line}" fill="none" stroke="url(#{grad})" stroke-width="{width_px:.2f}" stroke-linejoin="round"/>')
+        parts.append(f'<g class="row" style="transform-origin:0 {base_y:.1f}px;animation-delay:{row * 0.09:.2f}s">'
+                     f'<path d="{area}" fill="{theme["fill"]}"/>'
+                     f'<path d="{area}" fill="url(#{surface})" fill-opacity="{theme["surface_opacity"]}" mask="url(#{fade})"/>'
+                     f'<path d="{line}" fill="none" stroke="url(#{stroke})" stroke-width="{width_px:.2f}" '
+                     f'stroke-linejoin="round" filter="url(#glow)"/></g>')
+        parts.extend(ticks)
     return parts, defs, peaks, project
 
 
@@ -142,23 +171,61 @@ def label(face, text, size, x, y, fill, tracking=0, anchor="start", opacity=1.0)
     return f'<path fill="{fill}"{op} d="{d}"/>'
 
 
-def scan_layer(peaks, theme, x_start, x_end, y_top, y_bottom, duration=9.0):
-    """A vertical scan line sweeps the year; each active day flashes as the line passes it."""
+LOOP_S = 14.0
+SWEEP_S = (2.0, 11.6)  # the beam crosses the year between these seconds of the loop
+
+
+def motion_css() -> str:
+    pct = lambda s: f"{s / LOOP_S * 100:.2f}%"  # noqa: E731
+    return ("@keyframes rise{0%{transform:scaleY(.03)}" + pct(1.6) + "{transform:scaleY(1)}"
+            + pct(12.6) + "{transform:scaleY(1)}100%{transform:scaleY(.03)}}"
+            ".row{animation:rise " + f"{LOOP_S}s" + " cubic-bezier(.2,.8,.2,1) infinite}"
+            "@keyframes ping{0%{opacity:0}1.2%{opacity:1}11%{opacity:0}100%{opacity:0}}"
+            ".ping{opacity:0;animation:ping " + f"{LOOP_S}s" + " ease-out infinite}"
+            "@keyframes ripple{0%{opacity:0;transform:scale(.4)}1%{opacity:.9;transform:scale(.4)}"
+            "12%{opacity:0;transform:scale(3.4)}100%{opacity:0;transform:scale(3.4)}}"
+            ".ripple{opacity:0;transform-box:fill-box;transform-origin:center;animation:ripple " + f"{LOOP_S}s" + " ease-out infinite}"
+            "@media (prefers-reduced-motion:reduce){.row,.ping,.ripple,.beam{animation:none}.ping,.ripple,.beam{opacity:0}}")
+
+
+def beam_layer(index, theme, x_start, x_end, y_top, y_bottom, window):
+    """A glowing beam that sweeps one terrain block during `window` (seconds of the loop)."""
     span = x_end - x_start
-    css = (f"@keyframes scan{{from{{transform:translateX(0)}}to{{transform:translateX({span:.0f}px)}}}}"
-           f"@keyframes ping{{0%,100%{{opacity:0}}2%{{opacity:1}}14%{{opacity:0}}}}"
-           f".scan{{animation:scan {duration}s linear infinite}}"
-           f".ping{{opacity:0;animation:ping {duration}s linear infinite}}"
-           "@media (prefers-reduced-motion:reduce){.scan,.ping{animation:none}.scan{opacity:0}}")
-    parts = [f'<g class="scan"><line x1="{x_start:.1f}" y1="{y_top:.1f}" x2="{x_start:.1f}" y2="{y_bottom:.1f}" '
-             f'stroke="{theme["high"]}" stroke-width="1" stroke-opacity="0.85"/>'
-             f'<rect x="{x_start - 24:.1f}" y="{y_top:.1f}" width="24" height="{y_bottom - y_top:.1f}" fill="url(#scanfade)"/></g>']
+    w0, w1 = (w / LOOP_S * 100 for w in window)
+    name = f"beam{index}"
+    css = (f"@keyframes {name}{{0%,{w0:.2f}%{{opacity:0;transform:translateX(0)}}{w0 + 0.6:.2f}%{{opacity:1}}"
+           f"{w1 - 0.6:.2f}%{{opacity:1}}{w1:.2f}%,100%{{opacity:0;transform:translateX({span:.0f}px)}}}}"
+           f".{name}{{opacity:0;animation:{name} {LOOP_S}s linear infinite}}")
+    group = (f'<g class="beam {name}"><rect x="{x_start - 70:.1f}" y="{y_top:.1f}" width="72" height="{y_bottom - y_top:.1f}" '
+             f'fill="url(#beamhalo)"/><rect x="{x_start - 1:.1f}" y="{y_top:.1f}" width="2" height="{y_bottom - y_top:.1f}" '
+             f'fill="url(#beamcore)" filter="url(#glow)"/></g>')
+    return css, group
+
+
+def pings(peaks, theme, x_start, x_end, window):
+    """Each active day lights up, with a ripple, at the moment the beam passes it."""
+    span = max(x_end - x_start, 1)
+    out = []
     for cx, top, _ in peaks:
-        delay = (cx - x_start) / span * duration
-        parts.append(f'<circle class="ping" style="animation-delay:{delay:.2f}s" cx="{cx:.1f}" cy="{top:.1f}" r="2.2" fill="{theme["high"]}"/>')
-    defs = (f'<linearGradient id="scanfade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="{theme["high"]}" stop-opacity="0"/>'
-            f'<stop offset="1" stop-color="{theme["high"]}" stop-opacity="0.18"/></linearGradient>')
-    return css, parts, defs
+        at = window[0] + (cx - x_start) / span * (window[1] - window[0])
+        out.append(f'<circle class="ping" style="animation-delay:{at:.2f}s" cx="{cx:.1f}" cy="{top:.1f}" r="2.4" '
+                   f'fill="{theme["high"]}" filter="url(#glow)"/>'
+                   f'<circle class="ripple" style="animation-delay:{at:.2f}s" cx="{cx:.1f}" cy="{top:.1f}" r="4" '
+                   f'fill="none" stroke="{theme["high"]}" stroke-width="1"/>')
+    return out
+
+
+def shared_defs(theme) -> str:
+    return ('<filter id="glow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2.6" result="b"/>'
+            f'<feComponentTransfer in="b" result="g"><feFuncA type="linear" slope="{theme["glow"]}"/></feComponentTransfer>'
+            '<feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+            f'<linearGradient id="beamhalo" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="{theme["high"]}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{theme["high"]}" stop-opacity="0.28"/></linearGradient>'
+            f'<linearGradient id="beamcore" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{theme["high"]}" stop-opacity="0"/>'
+            f'<stop offset="0.25" stop-color="{theme["high"]}"/><stop offset="0.75" stop-color="{theme["high"]}"/>'
+            f'<stop offset="1" stop-color="{theme["high"]}" stop-opacity="0"/></linearGradient>'
+            f'<radialGradient id="floorglow"><stop offset="0" stop-color="{theme["mid"]}" stop-opacity="{theme["floor"]}"/>'
+            f'<stop offset="1" stop-color="{theme["mid"]}" stop-opacity="0"/></radialGradient>')
 
 
 def month_ticks(days, grid_offset_weeks=0):
@@ -197,8 +264,8 @@ def render(data: dict, theme_name: str, updated: str, mobile: bool) -> str:
         blocks = [dict(x0=m + 30, y0=392, width=W - 2 * m - 34, depth=120, ridge_h=118, week_range=(0, half)),
                   dict(x0=m + 30, y0=726, width=W - 2 * m - 34, depth=120, ridge_h=118, week_range=(half, len(grid)))]
 
-    body, defs, all_peaks = [], [], []
-    x_min, x_max = 1e9, -1e9
+    body, defs, overlay, css = [], [], [], [motion_css()]
+    sweep = (SWEEP_S[1] - SWEEP_S[0]) / len(blocks)
     for n, block in enumerate(blocks):
         n_weeks = block["week_range"][1] - block["week_range"][0]
         project = projector(block["x0"], block["y0"], block["width"], block["depth"], n_weeks)
@@ -207,23 +274,25 @@ def render(data: dict, theme_name: str, updated: str, mobile: bool) -> str:
         for week, _ in months:
             (fx, fy, _), (bx, by, _) = project(week - 0.5, 6), project(week - 0.5, 0)
             body.append(f'<line x1="{fx:.1f}" y1="{fy:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="{theme["guide"]}" stroke-width="0.8"/>')
+        floor_c, floor_y = project((n_weeks - 1) / 2, 3)[:2]
+        body.append(f'<ellipse cx="{floor_c:.1f}" cy="{floor_y:.1f}" rx="{block["width"] * 0.55:.1f}" '
+                    f'ry="{block["depth"] * 0.9:.1f}" fill="url(#floorglow)"/>')
         parts, d, peaks, _ = terrain(grid, max_count, theme, uid=f"b{n}", **block)
         body += parts
         defs += d
-        all_peaks += peaks
+        x_start, x_end = project(-0.5, 6)[0], project(n_weeks - 0.5, 6)[0]
+        window = (SWEEP_S[0] + n * sweep, SWEEP_S[0] + (n + 1) * sweep)
+        beam_css, beam = beam_layer(n, theme, x_start, x_end, block["y0"] - block["ridge_h"] * BACK_SCALE,
+                                    project(0, 6)[1] + 4, window)
+        css.append(beam_css)
+        overlay.append(beam)
+        overlay += pings(peaks, theme, x_start, x_end, window)
         front_y = project(0, 6)[1] + 24
         for week, name in months:
             body.append(label(mono, name, 10 if not mobile else 11, project(week - 0.5, 6)[0] + 4, front_y, muted, 80))
         for row, name in ((0, "SUN"), (6, "SAT")):
             x, y, _ = project(-0.5, row)
             body.append(label(mono, name, 9 if not mobile else 10, x - 8, y + 3, muted, 60, anchor="end", opacity=0.8))
-        x_min, x_max = min(x_min, project(-0.5, 6)[0]), max(x_max, project(n_weeks - 0.5, 6)[0])
-    top = blocks[0]["y0"] - blocks[0]["ridge_h"] * BACK_SCALE
-    bottom = projector(blocks[-1]["x0"], blocks[-1]["y0"], blocks[-1]["width"], blocks[-1]["depth"], 1)(0, 6)[1] + 4
-    scan_css, scan_parts, scan_defs = scan_layer(all_peaks, theme, x_min, x_max, top, bottom)
-    if mobile:
-        scan_parts = []  # two stacked blocks: a single sweep would read as noise on a phone
-        scan_css = ""
 
     head = []
     head.append(label(mono_m, "ACTIVITY", 12, m, m + 4, ink, 200))
@@ -240,12 +309,11 @@ def render(data: dict, theme_name: str, updated: str, mobile: bool) -> str:
     foot_y = H - m + 10
     head.append(label(mono, f"{period}  ·  UPDATED {updated}", 9.5 if not mobile else 11, m, foot_y, muted, 90))
 
-    style = f"<style>{scan_css}</style>" if scan_css else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img">'
             f"<title>Activity: {data['total']} contributions in the last 12 months ({period}), {active} active days, busiest day {peak['count']} on {peak['date']}</title>"
-            f'{style}<defs>{"".join(defs)}{scan_defs}</defs>'
+            f'<style>{"".join(css)}</style><defs>{shared_defs(theme)}{"".join(defs)}</defs>'
             f'<rect width="{W}" height="{H}" fill="{theme["panel"]}"/>'
-            + "".join(head) + "".join(body) + "".join(scan_parts) + "</svg>")
+            + "".join(head) + "".join(body) + "".join(overlay) + "</svg>")
 
 
 def main():

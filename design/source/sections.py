@@ -1,12 +1,15 @@
 """About and Tech Stack panels (dark / light, desktop / phone). Every word is an outline.
 
-Tech icons: Simple Icons 16.40.0 (CC0-1.0), drawn in one colour. Simple Icons has no C# or Java logo
-(removed at the trademark owners' request), so Java uses the OpenJDK mark and C# / Web Audio are set as text.
+Tech icons: Simple Icons 16.40.0 (CC0-1.0), each in its official brand colour. A logo whose official colour
+would vanish into the panel (black on dark, white on light) uses the panel's ink instead, as brands do with
+their one-colour versions. Simple Icons has no C# or Java logo (removed at the trademark owners' request),
+so Java uses the OpenJDK mark and C# / Web Audio are set as text.
 
 python sections.py OUT_DIR
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from html import escape
@@ -84,6 +87,30 @@ STACK = [("LANGUAGES", [("python", "Python"), ("typescript", "TypeScript"), ("ja
 STACK_TITLE = "Tech stack — " + "; ".join(f"{g.title()}: {', '.join(n for _, n in items)}" for g, items in STACK)
 
 
+BRAND_HEX = {item["slug"]: item["hex"] for item in json.loads(
+    (ICONS.parent / "data" / "simple-icons.json").read_text(encoding="utf-8")) if "slug" in item}
+# Below these ratios a logo disappears into the panel. Saturated colours stay visible on white at a low
+# ratio (JavaScript yellow is ~1.35), dark ones do not on black (Django green is ~1.34), hence two limits.
+MIN_LOGO_CONTRAST = {"dark": 1.6, "light": 1.25}
+
+
+def luminance(hex_colour: str) -> float:
+    channels = [int(hex_colour.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(a: str, b: str) -> float:
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def logo_colour(slug: str, t: dict) -> str:
+    brand = "#" + BRAND_HEX[slug]
+    theme = "dark" if luminance(t["bg"]) < 0.5 else "light"
+    return brand if contrast(brand, t["bg"]) >= MIN_LOGO_CONTRAST[theme] else t["ink"]
+
+
 def icon(slug, x, y, size, fill):
     d = re.search(r'<path d="([^"]+)"', (ICONS / f"{slug}.svg").read_text(encoding="utf-8")).group(1)
     s = size / 24
@@ -94,7 +121,7 @@ def item(slug, name, x, y, size, t):
     """One tool: its mark (or nothing) and its name. Returns the parts and the width used."""
     parts, cursor = [], x
     if slug:
-        parts.append(icon(slug, cursor, y - size + 3, size, t["ink"]))
+        parts.append(icon(slug, cursor, y - size + 3, size, logo_colour(slug, t)))
         cursor += size + 9
     parts.append(p(ITEM, name, size * 0.68, cursor, y, t["ink"], -5))
     return parts, cursor - x + ts.measure(ITEM, name, size * 0.68, -5)
