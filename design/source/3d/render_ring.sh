@@ -3,7 +3,7 @@
 set -euo pipefail
 B=${BLENDER:-blender}
 HERE=$(cd "$(dirname "$0")" && pwd -W 2>/dev/null || pwd)
-kind=${1:-desktop}; N=${2:-72}
+kind=${1:-desktop}; N=${2:-160}
 OUT="$HERE/renders/ring/$kind"; mkdir -p "$OUT"
 common=(--look ring --hdri studio_small_09 --hdri-strength 1.3 --frames "$N")
 for k in $(seq 0 $((N - 1))); do

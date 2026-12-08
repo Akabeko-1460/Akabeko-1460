@@ -1,8 +1,9 @@
 """About and Tech Stack panels (dark / light, desktop / phone). Every word is an outline.
 
-Tech logos: devicon 2.18.0 (MIT), the "original" full-colour versions, embedded as nested SVG. A colour that
-would vanish into the panel (the black of a one-colour logo on dark, white on light) becomes the panel's ink,
-as the brands' own one-colour versions do. Every listed tool has its real logo; tools without one are left out.
+Tech logos: devicon 2.18.0 (MIT), embedded as nested SVG. Full-colour logos are drawn exactly as published in
+both themes. One-colour marks (ONE_COLOUR) are drawn as published on light and in the panel's ink on dark, with
+their cut-outs in the panel colour, as these brands show their marks on dark backgrounds. Every listed tool has its
+real logo; tools without one are left out.
 
 python sections.py OUT_DIR
 """
@@ -92,12 +93,13 @@ STACK = [("LANGUAGES", [("python/python-original", "Python"), ("typescript/types
                            ("tailwindcss/tailwindcss-original", "Tailwind CSS"), ("flutter/flutter-original", "Flutter")]),
          ("PLATFORM", [("github/github-original", "GitHub"), ("vercel/vercel-original", "Vercel"),
                        ("firebase/firebase-original", "Firebase")]),
-         ("3D", [("threejs/threejs-original", "Three.js"), ("unity/unity-original", "Unity")]),
+         ("3D", [("threejs/threejs-original", "Three.js"), ("unity/unity-plain", "Unity")]),
          ("MACHINE LEARNING", [("pytorch/pytorch-original", "PyTorch"), ("tensorflow/tensorflow-original", "TensorFlow")])]
 STACK_TITLE = "Tech stack — " + "; ".join(f"{g.title()}: {', '.join(n for _, n in items)}" for g, items in STACK)
-# Below these ratios a colour disappears into the panel. Saturated colours stay visible on white at a low
-# ratio (JavaScript yellow is ~1.35), dark ones do not on black, hence two limits.
-MIN_LOGO_CONTRAST = {"dark": 1.6, "light": 1.25}
+# One-colour marks: black (Django: its dark green) with white cut-outs. Drawn as published on light; on dark the
+# dark colour becomes the ink and the cut-outs the panel. Every other logo is full colour and is never recoloured.
+ONE_COLOUR = {"rust/rust-original", "nextjs/nextjs-original", "django/django-plain", "github/github-original",
+              "vercel/vercel-original", "threejs/threejs-original", "unity/unity-plain"}
 NAMED = {"black": "#000000", "white": "#FFFFFF"}
 
 
@@ -109,46 +111,15 @@ def luminance(hex_colour: str) -> float:
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
 
 
-def contrast(a: str, b: str) -> float:
-    high, low = sorted((luminance(a), luminance(b)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
-
-
-def visible_colour(colour: str, t: dict) -> str:
-    """The logo's own colour, or the panel's ink when that colour would vanish into the panel."""
-    hex_colour = NAMED.get(colour.lower(), colour)
-    if not re.fullmatch(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?", hex_colour):
-        return colour  # gradients (url(#…)), none, currentColor: keep
-    theme = "dark" if luminance(t["bg"]) < 0.5 else "light"
-    return colour if contrast(hex_colour, t["bg"]) >= MIN_LOGO_CONTRAST[theme] else t["ink"]
-
-
 EXTRA = ROOT / "design" / "source" / "icons" / "extra"  # logos devicon lacks (see THIRD_PARTY_NOTICES.md)
-COLOUR_KEYS = ("fill", "stroke", "stop-color")
+COLOUR_KEYS = ("fill", "stroke", "stop-color", "color")
 
 
-def colours_in(root) -> set[str]:
-    found = set()
-    for el in root.iter():
-        for key in COLOUR_KEYS:
-            if el.get(key):
-                found.add(el.get(key).lower())
-        for _, value in re.findall(r"(fill|stroke|stop-color)\s*:\s*([^;]+)", el.get("style", "")):
-            found.add(value.strip().lower())
-    return {NAMED.get(c, c) for c in found if c.startswith("#") or c in NAMED}
-
-
-def is_black_and_white(colours: set[str]) -> bool:
-    return all(luminance(c) < 0.02 or luminance(c) > 0.9 for c in colours | {"#000000"})
-
-
-def recolour(value: str, t: dict, invert: bool) -> str:
-    """invert: a black-and-white logo on a dark panel (black becomes ink, white becomes the panel)."""
-    if not invert:
-        return visible_colour(value, t)
+def on_dark(value: str, t: dict) -> str:
+    """A one-colour mark's colour on the dark panel: its dark colour becomes the ink, its cut-outs the panel."""
     hex_colour = NAMED.get(value.lower(), value)
     if not re.fullmatch(r"#[0-9A-Fa-f]{3}(?:[0-9A-Fa-f]{3})?", hex_colour):
-        return value
+        return value  # gradients (url(#…)), none, currentColor: keep
     return t["ink"] if luminance(hex_colour) < 0.5 else t["bg"]
 
 
@@ -166,14 +137,14 @@ def strip_foreign(root) -> None:
 
 
 def logo(name: str, x: float, y: float, size: float, t: dict, uid: str) -> str:
-    """A logo as a nested <svg>: ids made unique, colours kept unless they would vanish into the panel."""
+    """A logo as a nested <svg> with unique ids. Colours change only for a one-colour mark on the dark panel."""
     if name.startswith("extra/"):
         source = EXTRA / (name.removeprefix("extra/") + ".svg")
     else:
         source = DEVICON / (name + ".svg")
     root = ET.fromstring(source.read_text(encoding="utf-8"))
     strip_foreign(root)
-    invert = luminance(t["bg"]) < 0.5 and is_black_and_white(colours_in(root))
+    invert = name in ONE_COLOUR and luminance(t["bg"]) < 0.5
     ids = {el.get("id") for el in root.iter() if el.get("id")}
     for el in root.iter():
         if el.get("id"):
@@ -183,11 +154,11 @@ def logo(name: str, x: float, y: float, size: float, t: dict, uid: str) -> str:
                 value = value.replace(f"url(#{old})", f"url(#{uid}-{old})")
                 if value == f"#{old}":
                     value = f"#{uid}-{old}"
-            if key in COLOUR_KEYS:
-                value = recolour(value, t, invert)
-            elif key == "style":
+            if invert and key in COLOUR_KEYS:
+                value = on_dark(value, t)
+            elif invert and key == "style":
                 value = re.sub(r"(fill|stroke|stop-color)\s*:\s*([^;]+)",
-                               lambda m: f"{m.group(1)}:{recolour(m.group(2).strip(), t, invert)}", value)
+                               lambda m: f"{m.group(1)}:{on_dark(m.group(2).strip(), t)}", value)
             el.set(key, value)
     if "viewBox" not in root.attrib:
         root.set("viewBox", f"0 0 {root.get('width', 128)} {root.get('height', 128)}")
@@ -198,7 +169,8 @@ def logo(name: str, x: float, y: float, size: float, t: dict, uid: str) -> str:
     root.set("y", f"{y:.1f}")
     root.set("width", f"{size:.1f}")
     root.set("height", f"{size:.1f}")
-    root.set("fill", recolour("#000000", t, invert))  # paths without a fill are black by default
+    if invert:
+        root.set("fill", t["ink"])  # paths without a fill are black by default
     return ET.tostring(root, encoding="unicode")
 
 

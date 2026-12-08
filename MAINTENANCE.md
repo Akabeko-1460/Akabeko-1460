@@ -59,7 +59,7 @@ python scripts/update_activity.py --login Akabeko-1460 --input tests/fixtures/ac
 照明の HDRI と表紙専用の書体はリポジトリに含めていません。入手先は `THIRD_PARTY_NOTICES.md` にあります。
 
 ```bash
-BLENDER=/path/to/blender bash design/source/3d/render_ring.sh desktop   # 72 コマ（スマホ用は mobile）
+BLENDER=/path/to/blender bash design/source/3d/render_ring.sh desktop   # 160 コマ（スマホ用は mobile）
 python design/source/cover.py anim        # still / mobile / mobile-anim も同様
 python design/source/sections.py assets   # About と Tech Stack
 ```
