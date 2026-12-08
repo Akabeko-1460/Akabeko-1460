@@ -10,9 +10,10 @@ Data mapping (recorded in design/concept.md):
   intensity          -> colour from graphite to crimson to signal red along each ridge (same sqrt scale)
   total, active days, busiest day, period -> numeric labels (exact values, no smoothing)
 No value is invented: an empty day is a flat line, and the labels state the source and period.
-Motion (one 6 s loop, CSS only): a beam sweeps the year in 2.5 s and the ridges rise behind it, two weeks at a
-time, from their base lines to their full height; they settle before the next sweep. The floor (base lines,
-day ticks, month guides) stays still. Reduced motion (or #still) shows the still terrain.
+Motion (one 6 s loop, CSS only): a beam sweeps the year in 2.5 s; the ridges rise behind it, about a week at a
+time, from their base lines to their full height, and the peak of every active day lights up as a point as
+the beam passes. The ridges ease back down before the next sweep. The floor (base lines, day ticks, month
+guides) stays still. Reduced motion (or #still) shows the still terrain without the lights.
 
 python render_activity.py DATA.json OUT_DIR [--updated YYYY-MM-DD]   (the daily job uses update_activity.py)
 writes activity-dark.svg, activity-light.svg, activity-dark-mobile.svg, activity-light-mobile.svg
@@ -31,14 +32,14 @@ from validate import validate_activity
 THEMES = {
     "dark": {"panel": "#0A0A0C", "ink": "#EDECE8", "muted": "#8E8D8A", "faint": "#2A2A31", "low": "#3A3A42",
              "mid": "#C81A2C", "high": "#FF5367", "fill": "#0A0A0C", "guide": "#24242B",
-             "beam": "#FF5367", "glow": 0.9},
+             "beam": "#FF5367", "glow": 0.9, "tip_core": "#FFE6EA", "tip_glow": "#FF5367"},
     "light": {"panel": "#FFFFFF", "ink": "#0A0A0C", "muted": "#6B6A67", "faint": "#DCDCDF", "low": "#B9B9BE",
               "mid": "#C81A2C", "high": "#8E1220", "fill": "#FFFFFF", "guide": "#E8E8EB",
-              "beam": "#C81A2C", "glow": 0.35},
+              "beam": "#C81A2C", "glow": 0.35, "tip_core": "#E8203A", "tip_glow": "#FF4D63"},
 }
 SIGMA_WEEKS = 0.32
 SAMPLES_PER_WEEK = 8
-CHUNK_WEEKS = 2  # the ridges rise in slices of this many weeks
+TIP_DELAY_S = 0.24  # a peak lights up once its slice has nearly risen (the rise eases out over 0.66 s)
 
 
 def load(path: Path) -> dict:
@@ -107,21 +108,37 @@ def projector(x0, y0, width, depth, n_weeks):
     return project
 
 
+def cuts(heights: list[float]) -> list[int]:
+    """Where to cut one ridge into slices: about once a week, at the lowest sample within 3/8 week of each week
+    boundary, so neighbouring slices (which move a moment apart) meet where the line is low or flat."""
+    out = [0]
+    reach = 3 * SAMPLES_PER_WEEK // 8
+    for b in range(SAMPLES_PER_WEEK, len(heights) - 1, SAMPLES_PER_WEEK):
+        window = range(max(b - reach, out[-1] + 1), min(b + reach, len(heights) - 2) + 1)
+        out.append(min(window, key=lambda k: (heights[k], abs(k - b))))
+    return out + [len(heights) - 1]
+
+
 def terrain(grid, max_count, theme, *, x0, y0, width, depth, ridge_h, week_range, uid, window):
     """SVG elements for one terrain block. Rows are drawn back (Sunday) to front (Saturday) so each ridge's
-    fill hides the rows behind it. Each ridge is cut into slices of CHUNK_WEEKS weeks (fill and line apart, so
-    the day ticks sit between them) that rise from the base line when the beam reaches them."""
+    fill hides the rows behind it. Each ridge is cut into slices of about a week (fill and line apart, so the
+    day ticks sit between them) that rise from the base line when the beam reaches them; each active day's
+    peak then lights up (drawn with its row, so the ridges in front hide the lights behind them)."""
     w_from, w_to = week_range
     weeks = grid[w_from:w_to]
     n_weeks = len(weeks)
     project = projector(x0, y0, width, depth, n_weeks)
     x_start, x_end = project(-0.5, 6)[0], project(n_weeks - 0.5, 6)[0]
     span = max(x_end - x_start, 1)
-    per_chunk = CHUNK_WEEKS * SAMPLES_PER_WEEK
     parts, defs, origins = [], [], []
+
+    def arrival(x):  # when the beam reaches screen x
+        return window[0] + (x - x_start) / span * (window[1] - window[0])
+
     for row in range(7):
         values = [week[row] for week in weeks]
-        pts = [project(x, row, h)[:2] for x, h in ridge(values, max_count, ridge_h)]
+        samples = ridge(values, max_count, ridge_h)
+        pts = [project(x, row, h)[:2] for x, h in samples]
         base_y = project(0, row)[1]
         grad = f"g{uid}{row}"
         stops = []
@@ -134,17 +151,22 @@ def terrain(grid, max_count, theme, *, x0, y0, width, depth, ridge_h, week_range
         origin = f"o{uid}{row}"  # every slice of this row scales about the row's base line
         origins.append(f".{origin}{{transform-origin:0 {base_y:.1f}px}}")
         width_px = 0.9 + 0.6 * project(0, row)[2]
+        # the sample at the centre of week i is the peak of that day: k = (i + 0.5) * SAMPLES_PER_WEEK
+        peaks = {(2 * i + 1) * SAMPLES_PER_WEEK // 2: i for i, v in enumerate(values) if v}
         fills, lines = [], []
-        for a in range(0, len(pts) - 1, per_chunk):
-            b = min(a + per_chunk, len(pts) - 1)
+        bounds = cuts([h for _, h in samples])
+        for a, b in zip(bounds, bounds[1:]):
             seg = pts[a:b + 1]
-            at = window[0] + ((seg[0][0] + seg[-1][0]) / 2 - x_start) / span * (window[1] - window[0])
+            at = arrival((seg[0][0] + seg[-1][0]) / 2)
             line = "M" + "L".join(f"{px:.1f},{py:.1f}" for px, py in seg)
             area = line + f"L{seg[-1][0]:.1f},{base_y + 0.5:.1f}L{seg[0][0]:.1f},{base_y + 0.5:.1f}Z"
             start = f'<g class="rise {origin}" style="animation-delay:{at:.2f}s">'
             fills.append(f'{start}<path d="{area}" fill="{theme["fill"]}"/></g>')
+            # the lights ride on their slice, so they stay on the peak while it moves
+            tips = "".join(f'<circle class="tip" style="animation-delay:{at + TIP_DELAY_S:.2f}s" cx="{pts[k][0]:.1f}" '
+                           f'cy="{pts[k][1]:.1f}" r="5" fill="url(#tip)"/>' for k in sorted(peaks) if a <= k < b)
             lines.append(f'{start}<path d="{line}" fill="none" stroke="url(#{grad})" stroke-width="{width_px:.2f}" '
-                         f'stroke-linejoin="round" stroke-linecap="round"/></g>')
+                         f'stroke-linejoin="round" stroke-linecap="round"/>{tips}</g>')
         parts += fills
         # the floor of this row stays still: its base line, and day ticks that keep the calendar readable
         parts.append(f'<path d="M{pts[0][0]:.1f},{base_y:.1f}L{pts[-1][0]:.1f},{base_y:.1f}" stroke="{theme["guide"]}" '
@@ -168,16 +190,31 @@ LOOP_S = 6.0
 SWEEP_S = (0.15, 2.65)  # the beam crosses the year between these seconds of the loop
 
 
+# Each step of a keyframe set has its own easing: the rise decelerates into a slight overshoot and settles;
+# the return accelerates and decelerates (ease-in-out) over a longer time, so neither end starts abruptly.
+EASE_OUT = "cubic-bezier(.22,.8,.32,1)"
+EASE_IN_OUT = "cubic-bezier(.45,0,.55,1)"
+
+
 def motion_css() -> str:
     loop = f"{LOOP_S}s"
-    return ("@keyframes lift{0%{transform:scaleY(.02);opacity:0}10%{transform:scaleY(1.05);opacity:1}"
-            "14%{transform:scaleY(1)}82%{transform:scaleY(1);opacity:1}94%{transform:scaleY(.02);opacity:0}"
-            "100%{transform:scaleY(.02);opacity:0}}"
-            ".rise{transform-box:view-box;animation:lift " + loop + " cubic-bezier(.25,.9,.3,1) infinite backwards}")
+    return ("@keyframes lift{"
+            f"0%{{transform:scaleY(.02);opacity:0;animation-timing-function:{EASE_OUT}}}"
+            f"11%{{transform:scaleY(1.03);opacity:1;animation-timing-function:{EASE_IN_OUT}}}"
+            "17%{transform:scaleY(1)}"
+            f"76%{{transform:scaleY(1);opacity:1;animation-timing-function:{EASE_IN_OUT}}}"
+            "96%,100%{transform:scaleY(.02);opacity:0}}"
+            ".rise{transform-box:view-box;animation:lift " + loop + " linear infinite backwards}"
+            "@keyframes tip{"
+            f"0%{{opacity:0;transform:scale(.3);animation-timing-function:{EASE_OUT}}}"
+            f"5%{{opacity:1;transform:scale(1);animation-timing-function:{EASE_IN_OUT}}}"
+            "24%,100%{opacity:0;transform:scale(.6)}}"
+            ".tip{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:tip " + loop
+            + " linear infinite backwards}")
 
 
-STILL = (".rise,.beam{animation:none!important}"
-         ".rise{transform:none!important;opacity:1!important}.beam{opacity:0!important}")
+STILL = (".rise,.beam,.tip{animation:none!important}"
+         ".rise{transform:none!important;opacity:1!important}.beam,.tip{opacity:0!important}")
 # Two ways to get the still image: the viewer's reduced-motion setting (honoured when the SVG is a document),
 # and the URL fragment #still (honoured in <img> too), which the README uses for reduced motion.
 REDUCED_MOTION_CSS = ("@media (prefers-reduced-motion:reduce){" + STILL + "}"
@@ -207,7 +244,12 @@ def shared_defs(theme) -> str:
             f'<stop offset="1" stop-color="{beam}" stop-opacity="0.28"/></linearGradient>'
             f'<linearGradient id="beamcore" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{beam}" stop-opacity="0"/>'
             f'<stop offset="0.25" stop-color="{beam}"/><stop offset="0.75" stop-color="{beam}"/>'
-            f'<stop offset="1" stop-color="{beam}" stop-opacity="0"/></linearGradient>')
+            f'<stop offset="1" stop-color="{beam}" stop-opacity="0"/></linearGradient>'
+            # a peak's light: a bright point with a soft halo
+            f'<radialGradient id="tip"><stop offset="0" stop-color="{theme["tip_core"]}"/>'
+            f'<stop offset="0.3" stop-color="{theme["tip_core"]}"/>'
+            f'<stop offset="0.45" stop-color="{theme["tip_glow"]}" stop-opacity="0.75"/>'
+            f'<stop offset="1" stop-color="{theme["tip_glow"]}" stop-opacity="0"/></radialGradient>')
 
 
 def month_ticks(days, grid_offset_weeks=0):

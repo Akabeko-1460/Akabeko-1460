@@ -83,7 +83,7 @@ def about(theme, mobile=False):
 
 STACK = [("LANGUAGES", [("python/python-original", "Python"), ("typescript/typescript-original", "TypeScript"),
                         ("javascript/javascript-original", "JavaScript"), ("html5/html5-original", "HTML"),
-                        ("css/css-original", "CSS"), ("rust/rust-original", "Rust"),
+                        ("css3/css3-original", "CSS"), ("rust/rust-original", "Rust"),
                         ("extra/c-hexagon", "C"), ("csharp/csharp-original", "C#"), ("java/java-original", "Java"),
                         ("kotlin/kotlin-original", "Kotlin")]),
          ("WEB & MOBILE", [("react/react-original", "React"), ("nextjs/nextjs-original", "Next.js"),
