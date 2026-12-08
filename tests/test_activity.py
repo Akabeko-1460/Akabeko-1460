@@ -56,7 +56,7 @@ class RenderTest(unittest.TestCase):
         """README asks for activity-*.svg#still under reduced motion; the SVG must honour it."""
         svg = render(FIXTURE, "dark", "2026-12-07", False)
         self.assertIn('id="still"', svg)
-        self.assertIn("svg:target .cell", svg)
+        self.assertIn("svg:target .rise", svg)
         self.assertIn("prefers-reduced-motion", svg)
 
     def test_validator_rejects_unsafe_svg(self):

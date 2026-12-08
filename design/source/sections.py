@@ -203,27 +203,27 @@ def item(name, label_text, x, y, size, t, uid):
     """One tool: its logo and its name. Returns the parts and the width used."""
     parts = [logo(name, x, y - size + 3, size, t, uid)]
     text_x = x + size + 9
-    parts.append(p(ITEM, label_text, size * 0.68, text_x, y, t["ink"], -5))
-    return parts, text_x - x + ts.measure(ITEM, label_text, size * 0.68, -5)
+    parts.append(p(ITEM, label_text, size * 0.7, text_x, y, t["ink"], -5))
+    return parts, text_x - x + ts.measure(ITEM, label_text, size * 0.7, -5)
 
 
 def stack(theme, mobile=False):
     t = THEMES[theme]
     if not mobile:
-        w, m, size, gap, row_h = 1200, 48, 22, 28, 48
+        w, m, size, gap, row_h = 1200, 48, 24, 30, 52
         parts = label_rule(t, w, m, "TECH STACK", m + 4)
         label_w, y = 230, 124
     else:
-        w, m, size, gap, row_h = 600, 32, 26, 24, 46
+        w, m, size, gap, row_h = 600, 32, 28, 24, 50
         parts = label_rule(t, w, m, "TECH STACK", m + 6)
         label_w, y = 0, 124
     count = 0
     for group, items in STACK:
         if mobile:
-            parts.append(p(MONO, group, 13, m, y, t["muted"], 140))
+            parts.append(p(MONO, group, 14, m, y, t["muted"], 140))
             y += 46
         else:
-            parts.append(p(MONO, group, 11, m, y - 4, t["muted"], 160))
+            parts.append(p(MONO, group, 12, m, y - 4, t["muted"], 160))
         x = m + label_w
         for name, label_text in items:
             _, width = item(name, label_text, 0, 0, size, t, "probe")
