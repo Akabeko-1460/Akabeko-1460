@@ -8,6 +8,7 @@ python sections.py OUT_DIR
 """
 from __future__ import annotations
 
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -81,12 +82,14 @@ def about(theme, mobile=False):
 # ---------------------------------------------------------------- Tech stack
 
 STACK = [("LANGUAGES", [("python/python-original", "Python"), ("typescript/typescript-original", "TypeScript"),
-                        ("javascript/javascript-original", "JavaScript"), ("rust/rust-original", "Rust"),
+                        ("javascript/javascript-original", "JavaScript"), ("html5/html5-original", "HTML"),
+                        ("css/css-original", "CSS"), ("rust/rust-original", "Rust"),
                         ("extra/c-hexagon", "C"), ("csharp/csharp-original", "C#"), ("java/java-original", "Java"),
                         ("kotlin/kotlin-original", "Kotlin")]),
          ("WEB & MOBILE", [("react/react-original", "React"), ("nextjs/nextjs-original", "Next.js"),
-                           ("django/django-plain", "Django"), ("tailwindcss/tailwindcss-original", "Tailwind CSS"),
-                           ("flutter/flutter-original", "Flutter")]),
+                           ("vuejs/vuejs-original", "Vue.js"), ("vitejs/vitejs-original", "Vite"),
+                           ("django/django-plain", "Django"), ("bootstrap/bootstrap-original", "Bootstrap"),
+                           ("tailwindcss/tailwindcss-original", "Tailwind CSS"), ("flutter/flutter-original", "Flutter")]),
          ("PLATFORM", [("github/github-original", "GitHub"), ("vercel/vercel-original", "Vercel"),
                        ("firebase/firebase-original", "Firebase")]),
          ("3D", [("threejs/threejs-original", "Three.js"), ("unity/unity-original", "Unity")]),
@@ -207,6 +210,17 @@ def item(name, label_text, x, y, size, t, uid):
     return parts, text_x - x + ts.measure(ITEM, label_text, size * 0.7, -5)
 
 
+def balanced_lines(widths: list[float], gap: float, room: float) -> list[range]:
+    """Split a group into the fewest lines that fit in `room`, with the same number of items on every line
+    (the last may have fewer), so a wrapped group never leaves one or two items alone on its last line."""
+    for lines in range(1, len(widths) + 1):
+        per_line = math.ceil(len(widths) / lines)
+        chunks = [range(s, min(s + per_line, len(widths))) for s in range(0, len(widths), per_line)]
+        if all(sum(widths[i] for i in c) + gap * (len(c) - 1) <= room for c in chunks):
+            return chunks
+    return [range(i, i + 1) for i in range(len(widths))]
+
+
 def stack(theme, mobile=False):
     t = THEMES[theme]
     if not mobile:
@@ -224,15 +238,16 @@ def stack(theme, mobile=False):
             y += 46
         else:
             parts.append(p(MONO, group, 12, m, y - 4, t["muted"], 160))
-        x = m + label_w
-        for name, label_text in items:
-            _, width = item(name, label_text, 0, 0, size, t, "probe")
-            if x + width > w - m:  # wrap within the group
-                x, y = m + label_w, y + row_h
-            drawn, _ = item(name, label_text, x, y, size, t, f"i{count}")
-            parts += drawn
-            x += width + gap
-            count += 1
+        widths = [item(name, label_text, 0, 0, size, t, "probe")[1] for name, label_text in items]
+        for n, line in enumerate(balanced_lines(widths, gap, w - 2 * m - label_w)):
+            x = m + label_w
+            y += row_h if n else 0
+            for i in line:
+                name, label_text = items[i]
+                drawn, _ = item(name, label_text, x, y, size, t, f"i{count}")
+                parts += drawn
+                x += widths[i] + gap
+                count += 1
         y += row_h + (12 if mobile else 0)
     h = y - (8 if not mobile else 10)
     return svg(w, h, t["bg"], parts, STACK_TITLE)
