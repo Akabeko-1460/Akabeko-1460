@@ -3,7 +3,7 @@
 | Material | Where it is used | License |
 |---|---|---|
 | [Poly Haven — Studio Small 09](https://polyhaven.com/a/studio_small_09) (HDRI) | Lighting and reflections of the cover object (not shipped; only the rendered images are) | CC0 1.0 |
-| [devicon](https://github.com/devicons/devicon) 2.18.0 | Tech stack logos in `assets/stack/` (full-colour originals) | MIT — the logos remain trademarks of their owners |
+| [devicon](https://github.com/devicons/devicon) 2.18.0 | Tech stack logos in `assets/stack/` (the published colours; one-colour marks in the panel's ink on dark) | MIT — the logos remain trademarks of their owners |
 | [C Programming Language logo](https://commons.wikimedia.org/wiki/File:C_Programming_Language.svg) (Wikimedia Commons, ElodinKaldwin) | The C logo in `assets/stack/` | Public domain (below the threshold of originality); may be a trademark; not an official insignia |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | Display type, converted to outlines | SIL Open Font License 1.1 |
 | [IBM Plex Mono](https://github.com/IBM/plex) | Labels, converted to outlines | SIL Open Font License 1.1 |

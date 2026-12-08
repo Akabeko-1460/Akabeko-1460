@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import typeset as ts  # noqa: E402
 
 PLAT, CRIM = "#EDECE8", "#C81A2C"
+FRAME_MS = 40  # 25 frames a second: 160 rendered frames make one 6.4 s turn (90 ms looked jerky)
 MOTION = ROOT / "design" / "source" / "3d" / "renders" / "ring"
 LAYERS = ROOT / "design" / "source" / "cover-layers"
 MASTERS = ROOT / "design" / "source" / "cover-masters"
@@ -131,7 +132,7 @@ def build(kind: str, animated: bool, scale: float = 1):
         return
     images = [compose(f, back_img, front_img, glow, shift, shift_y) for f in frames]
     name = "cover" if kind == "desktop" else "cover-mobile"
-    images[0].save(OUT / f"{name}.webp", save_all=True, append_images=images[1:], duration=90, loop=0,
+    images[0].save(OUT / f"{name}.webp", save_all=True, append_images=images[1:], duration=FRAME_MS, loop=0,
                    quality=74, method=6, minimize_size=True)
 
 

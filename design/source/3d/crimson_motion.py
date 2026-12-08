@@ -33,7 +33,7 @@ def args_():
     p.add_argument("--look", default="ring", choices=["ring", "ribbon"])
     p.add_argument("--hdri-strength", type=float, default=1.6)
     p.add_argument("--frame", type=int, default=0)
-    p.add_argument("--frames", type=int, default=72)
+    p.add_argument("--frames", type=int, default=160)
     p.add_argument("--out", required=True)
     p.add_argument("--res", default="1200x520")
     p.add_argument("--samples", type=int, default=64)
