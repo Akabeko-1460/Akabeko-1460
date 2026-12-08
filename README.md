@@ -41,12 +41,12 @@
   <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/generated/activity-dark-mobile.svg#still">
   <source media="(max-width: 600px)" srcset="assets/generated/activity-dark-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/generated/activity-dark.svg#still">
-  <img src="assets/generated/activity-dark.svg" width="100%" alt="Activity in the last 12 months, drawn as a mesh terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
+  <img src="assets/generated/activity-dark.svg" width="100%" alt="Activity in the last 12 months, drawn as one smooth 3D terrain: weeks run left to right, weekdays go back in depth, and the hills rise where contributions concentrate. Updated daily.">
 </picture></a>
 <a href="https://github.com/Akabeko-1460#gh-light-mode-only"><picture>
   <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="assets/generated/activity-light-mobile.svg#still">
   <source media="(max-width: 600px)" srcset="assets/generated/activity-light-mobile.svg">
   <source media="(prefers-reduced-motion: reduce)" srcset="assets/generated/activity-light.svg#still">
-  <img src="assets/generated/activity-light.svg" width="100%" alt="Activity in the last 12 months, drawn as a mesh terrain: weeks run left to right, weekdays go back in depth, height follows the number of contributions that day. Updated daily.">
+  <img src="assets/generated/activity-light.svg" width="100%" alt="Activity in the last 12 months, drawn as one smooth 3D terrain: weeks run left to right, weekdays go back in depth, and the hills rise where contributions concentrate. Updated daily.">
 </picture></a>
 </p>
