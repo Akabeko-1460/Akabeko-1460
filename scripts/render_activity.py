@@ -11,8 +11,8 @@ Data mapping (recorded in design/concept.md):
   total, active days, busiest day, period -> numeric labels (exact values, no smoothing)
 No value is invented: an empty day is a flat line, and the labels state the source and period.
 Motion (one 6 s loop, CSS only): a beam sweeps the year in 2.5 s; the ridges rise behind it, about a week at a
-time, from their base lines to their full height, and the peak of every active day lights up as a point as
-the beam passes. The ridges ease back down before the next sweep. The floor (base lines, day ticks, month
+time, from their base lines to their full height, and the peak of every active day flashes as a point just
+behind the beam (0.3 s). The ridges ease back down before the next sweep. The floor (base lines, day ticks, month
 guides) stays still. Reduced motion (or #still) shows the still terrain without the lights.
 
 python render_activity.py DATA.json OUT_DIR [--updated YYYY-MM-DD]   (the daily job uses update_activity.py)
@@ -39,7 +39,8 @@ THEMES = {
 }
 SIGMA_WEEKS = 0.32
 SAMPLES_PER_WEEK = 8
-TIP_DELAY_S = 0.24  # a peak lights up once its slice has nearly risen (the rise eases out over 0.66 s)
+TIP_DELAY_S = 0.04  # a peak lights up just behind the beam ...
+TIP_GLOW_S = 0.3    # ... and is dark again this many seconds later
 
 
 def load(path: Path) -> dict:
@@ -163,8 +164,9 @@ def terrain(grid, max_count, theme, *, x0, y0, width, depth, ridge_h, week_range
             start = f'<g class="rise {origin}" style="animation-delay:{at:.2f}s">'
             fills.append(f'{start}<path d="{area}" fill="{theme["fill"]}"/></g>')
             # the lights ride on their slice, so they stay on the peak while it moves
-            tips = "".join(f'<circle class="tip" style="animation-delay:{at + TIP_DELAY_S:.2f}s" cx="{pts[k][0]:.1f}" '
-                           f'cy="{pts[k][1]:.1f}" r="5" fill="url(#tip)"/>' for k in sorted(peaks) if a <= k < b)
+            tips = "".join(f'<circle class="tip" style="animation-delay:{arrival(pts[k][0]) + TIP_DELAY_S:.2f}s" '
+                           f'cx="{pts[k][0]:.1f}" cy="{pts[k][1]:.1f}" r="4" fill="url(#tip)"/>'
+                           for k in sorted(peaks) if a <= k < b)
             lines.append(f'{start}<path d="{line}" fill="none" stroke="url(#{grad})" stroke-width="{width_px:.2f}" '
                          f'stroke-linejoin="round" stroke-linecap="round"/>{tips}</g>')
         parts += fills
@@ -200,15 +202,16 @@ def motion_css() -> str:
     loop = f"{LOOP_S}s"
     return ("@keyframes lift{"
             f"0%{{transform:scaleY(.02);opacity:0;animation-timing-function:{EASE_OUT}}}"
+            "4%{opacity:1}"  # fully visible early, so a light that rides on the slice is not dimmed
             f"11%{{transform:scaleY(1.03);opacity:1;animation-timing-function:{EASE_IN_OUT}}}"
             "17%{transform:scaleY(1)}"
             f"76%{{transform:scaleY(1);opacity:1;animation-timing-function:{EASE_IN_OUT}}}"
             "96%,100%{transform:scaleY(.02);opacity:0}}"
             ".rise{transform-box:view-box;animation:lift " + loop + " linear infinite backwards}"
-            "@keyframes tip{"
-            f"0%{{opacity:0;transform:scale(.3);animation-timing-function:{EASE_OUT}}}"
-            f"5%{{opacity:1;transform:scale(1);animation-timing-function:{EASE_IN_OUT}}}"
-            "24%,100%{opacity:0;transform:scale(.6)}}"
+            "@keyframes tip{"  # a quick flash: bright within a quarter of TIP_GLOW_S, then fading out
+            f"0%{{opacity:0;transform:scale(.5);animation-timing-function:{EASE_OUT}}}"
+            f"{TIP_GLOW_S / 4 / LOOP_S * 100:.2f}%{{opacity:1;transform:scale(1);animation-timing-function:{EASE_IN_OUT}}}"
+            f"{TIP_GLOW_S / LOOP_S * 100:.2f}%,100%{{opacity:0;transform:scale(.7)}}}}"
             ".tip{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:tip " + loop
             + " linear infinite backwards}")
 
