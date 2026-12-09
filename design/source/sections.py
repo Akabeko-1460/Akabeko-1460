@@ -86,14 +86,15 @@ STACK = [("LANGUAGES", [("python/python-original", "Python"), ("typescript/types
                         ("javascript/javascript-original", "JavaScript"), ("html5/html5-original", "HTML"),
                         ("css3/css3-original", "CSS"), ("rust/rust-original", "Rust"),
                         ("extra/c-hexagon", "C"), ("csharp/csharp-original", "C#"), ("java/java-original", "Java"),
-                        ("kotlin/kotlin-original", "Kotlin")]),
+                        ("kotlin/kotlin-original", "Kotlin"), ("dart/dart-original", "Dart")]),
          ("WEB & MOBILE", [("react/react-original", "React"), ("nextjs/nextjs-original", "Next.js"),
                            ("vuejs/vuejs-original", "Vue.js"), ("vitejs/vitejs-original", "Vite"),
                            ("django/django-plain", "Django"), ("bootstrap/bootstrap-original", "Bootstrap"),
-                           ("tailwindcss/tailwindcss-original", "Tailwind CSS"), ("flutter/flutter-original", "Flutter")]),
+                           ("tailwindcss/tailwindcss-original", "Tailwind CSS"), ("flutter/flutter-original", "Flutter"),
+                           ("reactnative/reactnative-original", "React Native")]),
          ("PLATFORM", [("github/github-original", "GitHub"), ("vercel/vercel-original", "Vercel"),
                        ("firebase/firebase-original", "Firebase")]),
-         ("3D", [("threejs/threejs-original", "Three.js"), ("unity/unity-plain", "Unity")]),
+         ("3D", [("threejs/threejs-original", "Three.js"), ("unity/unity-plain", "Unity"), ("blender/blender-original", "Blender")]),
          ("MACHINE LEARNING", [("pytorch/pytorch-original", "PyTorch"), ("tensorflow/tensorflow-original", "TensorFlow")])]
 STACK_TITLE = "Tech stack — " + "; ".join(f"{g.title()}: {', '.join(n for _, n in items)}" for g, items in STACK)
 # One-colour marks: black (Django: its dark green) with white cut-outs. Drawn as published on light; on dark the

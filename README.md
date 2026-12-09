@@ -28,11 +28,11 @@
 <p>
 <a href="https://github.com/Akabeko-1460?tab=repositories#gh-dark-mode-only"><picture>
   <source media="(max-width: 600px)" srcset="assets/stack/stack-dark-mobile.svg">
-  <img src="assets/stack/stack-dark.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java, Kotlin. Web and mobile: React, Next.js, Django, Tailwind CSS, Flutter. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity. Machine learning: PyTorch, TensorFlow.">
+  <img src="assets/stack/stack-dark.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, HTML, CSS, Rust, C, C#, Java, Kotlin, Dart. Web and mobile: React, Next.js, Vue.js, Vite, Django, Bootstrap, Tailwind CSS, Flutter, React Native. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity, Blender. Machine learning: PyTorch, TensorFlow.">
 </picture></a>
 <a href="https://github.com/Akabeko-1460?tab=repositories#gh-light-mode-only"><picture>
   <source media="(max-width: 600px)" srcset="assets/stack/stack-light-mobile.svg">
-  <img src="assets/stack/stack-light.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, Rust, C, C#, Java, Kotlin. Web and mobile: React, Next.js, Django, Tailwind CSS, Flutter. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity. Machine learning: PyTorch, TensorFlow.">
+  <img src="assets/stack/stack-light.svg" width="100%" alt="Tech stack — Languages: Python, TypeScript, JavaScript, HTML, CSS, Rust, C, C#, Java, Kotlin, Dart. Web and mobile: React, Next.js, Vue.js, Vite, Django, Bootstrap, Tailwind CSS, Flutter, React Native. Platform: GitHub, Vercel, Firebase. 3D: Three.js, Unity, Blender. Machine learning: PyTorch, TensorFlow.">
 </picture></a>
 </p>
 

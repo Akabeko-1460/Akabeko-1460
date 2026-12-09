@@ -32,10 +32,10 @@ from validate import validate_activity
 THEMES = {
     "dark": {"panel": "#0A0A0C", "ink": "#EDECE8", "muted": "#8E8D8A", "faint": "#2A2A31", "low": "#3A3A42",
              "mid": "#C81A2C", "high": "#FF5367", "fill": "#0A0A0C", "guide": "#24242B",
-             "beam": "#FF5367", "glow": 0.9, "tip_core": "#FFE6EA", "tip_glow": "#FF5367"},
+             "beam": "#FF5367", "glow": 0.9, "tip_core": "#FFFFFF", "tip_glow": "#FF6E7F"},
     "light": {"panel": "#FFFFFF", "ink": "#0A0A0C", "muted": "#6B6A67", "faint": "#DCDCDF", "low": "#B9B9BE",
               "mid": "#C81A2C", "high": "#8E1220", "fill": "#FFFFFF", "guide": "#E8E8EB",
-              "beam": "#C81A2C", "glow": 0.35, "tip_core": "#E8203A", "tip_glow": "#FF4D63"},
+              "beam": "#C81A2C", "glow": 0.35, "tip_core": "#FF1A3C", "tip_glow": "#FF5A6F"},
 }
 SIGMA_WEEKS = 0.32
 SAMPLES_PER_WEEK = 8
@@ -250,8 +250,8 @@ def shared_defs(theme) -> str:
             f'<stop offset="1" stop-color="{beam}" stop-opacity="0"/></linearGradient>'
             # a peak's light: a bright point with a soft halo
             f'<radialGradient id="tip"><stop offset="0" stop-color="{theme["tip_core"]}"/>'
-            f'<stop offset="0.3" stop-color="{theme["tip_core"]}"/>'
-            f'<stop offset="0.45" stop-color="{theme["tip_glow"]}" stop-opacity="0.75"/>'
+            f'<stop offset="0.36" stop-color="{theme["tip_core"]}"/>'
+            f'<stop offset="0.5" stop-color="{theme["tip_glow"]}" stop-opacity="1"/>'
             f'<stop offset="1" stop-color="{theme["tip_glow"]}" stop-opacity="0"/></radialGradient>')
 
 
